@@ -1,0 +1,58 @@
+services:
+
+  eureka-server:
+    build: ./eureka-server
+    ports:
+      - "8761:8761"
+    networks:
+      - shopping-net
+
+  produit-service:
+    build: ./produit-service
+    ports:
+      - "8081:8081"
+    environment:
+      # URL d'Eureka resolue par le nom de service du reseau Docker
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka
+    depends_on:
+      - eureka-server
+    volumes:
+      # Persistance de la base H2 du service produit
+      - produit-data:/app/data
+    networks:
+      - shopping-net
+
+  commande-service:
+    build: ./commande-service
+    ports:
+      - "8082:8082"
+    environment:
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka
+    depends_on:
+      - eureka-server
+      - produit-service
+    volumes:
+      - commande-data:/app/data
+    networks:
+      - shopping-net
+
+  api-gateway:
+    build: ./api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka
+    depends_on:
+      - eureka-server
+      - produit-service
+      - commande-service
+    networks:
+      - shopping-net
+
+networks:
+  shopping-net:
+    driver: bridge
+
+volumes:
+  produit-data:
+  commande-data:

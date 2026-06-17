@@ -1,0 +1,35 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      # Decouverte automatique des services via Eureka
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        # /api/products/** -> produit-service, StripPrefix=1 retire "/api"
+        - id: produit-service
+          uri: lb://produit-service
+          predicates:
+            - Path=/api/products/**
+          filters:
+            - StripPrefix=1
+        # /api/commandes/** -> commande-service, StripPrefix=1 retire "/api"
+        - id: commande-service
+          uri: lb://commande-service
+          predicates:
+            - Path=/api/commandes/**
+          filters:
+            - StripPrefix=1
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
